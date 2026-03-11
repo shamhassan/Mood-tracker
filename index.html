@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serenity - Mental Health Mood Tracker</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Pacifico&display=swap"
+        rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --primary-color: #7c94b6;
+            --secondary-color: #a5b5c9;
+            --accent-color: #e89f94;
+            --text-color: #4a5568;
+            --heading-color: #2d3748;
+            --success-color: #9cd4b0;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Typography */
+        h1,
+        h2,
+        h3 {
+            color: var(--heading-color);
+            margin-bottom: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        header h1 {
+            font-family: 'Pacifico', cursive;
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+        }
+
+        /* Glassmorphism Card Style */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* Mood Selector */
+        .mood-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .mood-btn {
+            background: white;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 15px 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .mood-btn span {
+            font-size: 2rem;
+        }
+
+        .mood-btn label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        .mood-btn:hover {
+            transform: scale(1.05);
+            border-color: var(--primary-color);
+        }
+
+        .mood-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .mood-btn.active label {
+            color: white;
+        }
+
+        /* Form Styling */
+        #mood-form-container {
+            display: none;
+            animation: slideDown 0.5s ease;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e0;
+            background: rgba(255, 255, 255, 0.9);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(124, 148, 182, 0.2);
+        }
+
+        .btn-submit {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: var(--transition);
+        }
+
+        .btn-submit:hover {
+            background: #627ca3;
+            transform: scale(1.02);
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--secondary-color);
+            opacity: 0.3;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -34px;
+            top: 20px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 3px solid var(--bg-color);
+        }
+
+        .timeline-time {
+            font-size: 0.85rem;
+            color: var(--secondary-color);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .timeline-mood {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .timeline-mood-emoji {
+            font-size: 1.2rem;
+        }
+
+        .timeline-mood-label {
+            font-weight: 600;
+            color: var(--heading-color);
+        }
+
+        .timeline-reason {
+            font-size: 0.95rem;
+            font-style: italic;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .timeline-notes {
+            font-size: 0.9rem;
+            color: var(--text-color);
+        }
+
+        /* Charts & Analysis */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Heatmap Grid */
+        .heatmap-container {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .heatmap-day {
+            aspect-ratio: 1;
+            background: #edf2f7;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #a0aec0;
+            transition: var(--transition);
+        }
+
+        /* Reflection Section */
+        .reflection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+                height: 0;
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                height: auto;
+            }
+        }
+
+        /* Trigger List */
+        .trigger-item {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(124, 148, 182, 0.1);
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .trigger-name {
+            font-weight: 500;
+        }
+
+        .trigger-count {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        /* Responsive Mobile */
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 2.2rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .mood-selector {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Serenity</h1>
+            <p>Your gentle companion for mind and mood.</p>
+        </header>
+
+        <!-- Part 1: Mood Tracking -->
+        <section id="tracking-section" class="card">
+            <h2>How are you feeling right now?</h2>
+            <div class="mood-selector">
+                <button class="mood-btn" onclick="selectMood('Happy', '😊')">
+                    <span>😊</span>
+                    <label>Happy</label>
+                </button>
+                <button class="mood-btn" onclick="selectMood('Neutral', '😐')">
+                    <span>😐</span>
+                    <label>Neutral</label>
+                </button>
+                <button class="mood-btn" onclick="selectMood('Sad', '😔')">
+                    <span>😔</span>
+                    <label>Sad</label>
+                </button>
+                <button class="mood-btn" onclick="selectMood('Angry', '😡')">
+                    <span>😡</span>
+                    <label>Angry</label>
+                </button>
+                <button class="mood-btn" onclick="selectMood('Anxious', '😰')">
+                    <span>😰</span>
+                    <label>Anxious</label>
+                </button>
+                <button class="mood-btn" onclick="selectMood('Tired', '😴')">
+                    <span>😴</span>
+                    <label>Tired</label>
+                </button>
+            </div>
+
+            <div id="mood-form-container">
+                <h3 id="selected-mood-title">Mood: Happy</h3>
+                <form id="mood-form">
+                    <input type="hidden" id="mood-type">
+                    <input type="hidden" id="mood-emoji">
+
+                    <div class="form-group">
+                        <label for="mood-time">Time</label>
+                        <input type="time" id="mood-time" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mood-reason">What's making you feel this way? (Reason)</label>
+                        <input type="text" id="mood-reason" placeholder="e.g., Coffee with a friend, Work stress..."
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mood-notes">Additional thoughts (Notes)</label>
+                        <textarea id="mood-notes" rows="3" placeholder="Write whatever is on your mind..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Log Mood Entry</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Part 2: Mood Timeline -->
+        <section id="timeline-section" class="card">
+            <h2>Daily Timeline</h2>
+            <div id="timeline" class="timeline">
+                <!-- Entries will be injected here -->
+                <p style="text-align: center; color: var(--secondary-color);">No entries for today yet. Start by logging
+                    your mood!</p>
+            </div>
+        </section>
+
+        <!-- Part 3: Charts -->
+        <section id="charts-section" class="card">
+            <h2>Mood Insights</h2>
+            <div class="stats-grid">
+                <div class="chart-box">
+                    <h3>Mood Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <h3>Mood Trend</h3>
+                    <div class="chart-container">
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Part 4: Analysis -->
+        <div class="stats-grid">
+            <section id="analysis-section" class="card">
+                <h2>Trigger Analysis</h2>
+                <div id="trigger-analysis">
+                    <p>Add more data to see what triggers your moods.</p>
+                </div>
+            </section>
+
+            <section id="intensity-section" class="card">
+                <h2>Last 30 Days</h2>
+                <div id="heatmap" class="heatmap-container">
+                    <!-- Heatmap squares -->
+                </div>
+                <p style="font-size: 0.8rem; margin-top: 10px; color: var(--secondary-color); text-align: center;">
+                    Shows total mood entries per day
+                </p>
+            </section>
+        </div>
+
+        <!-- Part 5: Daily Reflection -->
+        <section id="reflection-section" class="card">
+            <h2>Daily Reflection</h2>
+            <div class="reflection-grid">
+                <div class="form-group">
+                    <label>What made you happy today?</label>
+                    <textarea id="ref-happy" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>What made you stressed?</label>
+                    <textarea id="ref-stressed" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>What did you learn today?</label>
+                    <textarea id="ref-learn" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>What are you grateful for?</label>
+                    <textarea id="ref-grateful" rows="2"></textarea>
+                </div>
+            </div>
+            <button id="save-reflection" class="btn-submit">Save Reflection</button>
+        </section>
+
+        <footer style="text-align: center; padding-bottom: 40px; color: var(--secondary-color); font-size: 0.9rem;">
+            <p>&copy; 2026 Serenity Mood Tracker. Private & Local Data Storage.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- Data Management ---
+        const STORAGE_KEY = 'serenity_mood_data';
+        const REFLECTION_KEY = 'serenity_reflection_data';
+
+        let moodEntries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        let pieChart, lineChart;
+
+        // --- Helper for consistent local date ---
+        function getLocalDateString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // --- Core Functions ---
+
+        function initApp() {
+            setCurrentTime();
+            renderTimeline();
+            initCharts();
+            renderTriggerAnalysis();
+            renderHeatmap();
+            loadReflection();
+        }
+
+        function setCurrentTime() {
+            const now = new Date();
+            const timeInput = document.getElementById('mood-time');
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            timeInput.value = `${h}:${m}`;
+        }
+
+        function selectMood(mood, emoji) {
+            document.getElementById('mood-type').value = mood;
+            document.getElementById('mood-emoji').value = emoji;
+            document.getElementById('selected-mood-title').innerText = `Mood: ${emoji} ${mood}`;
+
+            // Show form
+            document.getElementById('mood-form-container').style.display = 'block';
+
+            // Highlight active button
+            document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = Array.from(document.querySelectorAll('.mood-btn')).find(btn => btn.innerText.includes(emoji));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            // Scroll to form if on mobile
+            if (window.innerWidth < 600) {
+                document.getElementById('mood-form-container').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // --- Form Handling ---
+
+        document.getElementById('mood-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const mood = document.getElementById('mood-type').value;
+            const emoji = document.getElementById('mood-emoji').value;
+            const time = document.getElementById('mood-time').value;
+            const reason = document.getElementById('mood-reason').value;
+            const notes = document.getElementById('mood-notes').value;
+            const date = getLocalDateString(); // Use local date
+
+            const entry = {
+                id: Date.now(),
+                date,
+                time,
+                mood,
+                emoji,
+                reason,
+                notes,
+                intensity: calculateIntensity(mood) // For heatmap
+            };
+
+            moodEntries.push(entry);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(moodEntries));
+
+            // Reset and Update
+            this.reset();
+            document.getElementById('mood-form-container').style.display = 'none';
+            document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('active'));
+
+            renderTimeline();
+            updateCharts();
+            renderTriggerAnalysis();
+            renderHeatmap();
+        });
+
+        function calculateIntensity(mood) {
+            const scores = { 'Happy': 3, 'Neutral': 2, 'Tired': 1, 'Anxious': 1, 'Sad': 1, 'Angry': 1 };
+            return scores[mood] || 1;
+        }
+
+        // --- Timeline ---
+
+        function renderTimeline() {
+            const timelineEl = document.getElementById('timeline');
+            const today = getLocalDateString();
+
+            const todayEntries = moodEntries
+                .filter(entry => entry.date === today)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (todayEntries.length === 0) {
+                timelineEl.innerHTML = '<p style="text-align: center; color: var(--secondary-color);">No entries for today yet.</p>';
+                return;
+            }
+
+            timelineEl.innerHTML = todayEntries.map(entry => `
+            <div class="timeline-item">
+                <div class="timeline-time">${formatTime(entry.time)}</div>
+                <div class="timeline-mood">
+                    <span class="timeline-mood-emoji">${entry.emoji}</span>
+                    <span class="timeline-mood-label">${entry.mood}</span>
+                </div>
+                <div class="timeline-reason">→ ${entry.reason}</div>
+                ${entry.notes ? `<div class="timeline-notes">${entry.notes}</div>` : ''}
+            </div>
+        `).join('');
+        }
+
+        function formatTime(timeStr) {
+            const [h, m] = timeStr.split(':');
+            const hour = parseInt(h);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${m} ${ampm}`;
+        }
+
+        // --- Charts ---
+
+        function initCharts() {
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+
+            const dataset = getChartData();
+
+            pieChart = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: dataset.labels,
+                    datasets: [{
+                        data: dataset.counts,
+                        backgroundColor: ['#9cd4b0', '#cbd5e0', '#7c94b6', '#e89f94', '#f6ad55', '#b794f4'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: dataset.timelineLabels,
+                    datasets: [{
+                        label: 'Mood Level',
+                        data: dataset.timelineValues,
+                        borderColor: '#7c94b6',
+                        backgroundColor: 'rgba(124, 148, 182, 0.2)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                                callback: value => ['', 'Low', '', 'Mid', '', 'High'][value]
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            const dataset = getChartData();
+
+            pieChart.data.labels = dataset.labels;
+            pieChart.data.datasets[0].data = dataset.counts;
+            pieChart.update();
+
+            lineChart.data.labels = dataset.timelineLabels;
+            lineChart.data.datasets[0].data = dataset.timelineValues;
+            lineChart.update();
+        }
+
+        function getChartData() {
+            const today = getLocalDateString();
+            const todayEntries = moodEntries.filter(e => e.date === today);
+
+            const counts = {};
+            todayEntries.forEach(e => counts[e.mood] = (counts[e.mood] || 0) + 1);
+
+            const moodValues = { 'Happy': 5, 'Neutral': 3, 'Tired': 2, 'Sad': 1, 'Anxious': 1, 'Angry': 1 };
+
+            const sortedEntries = todayEntries.sort((a, b) => a.time.localeCompare(b.time));
+
+            return {
+                labels: Object.keys(counts),
+                counts: Object.values(counts),
+                timelineLabels: sortedEntries.map(e => formatTime(e.time)),
+                timelineValues: sortedEntries.map(e => moodValues[e.mood])
+            };
+        }
+
+        // --- Analysis ---
+
+        function renderTriggerAnalysis() {
+            const analysisEl = document.getElementById('trigger-analysis');
+            if (moodEntries.length === 0) return;
+
+            // Reason/Trigger frequency
+            const reasons = moodEntries.map(e => e.reason.toLowerCase().trim());
+            const freq = {};
+            reasons.forEach(r => freq[r] = (freq[r] || 0) + 1);
+
+            const sortedTriggers = Object.entries(freq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+
+            // Stats summary
+            const today = getLocalDateString();
+            const todayCount = moodEntries.filter(e => e.date === today).length;
+
+            let html = `
+            <p style="margin-bottom: 15px;">Today you logged <strong>${todayCount}</strong> moods.</p>
+            <h3>Top Triggers / Activities</h3>
+            <div style="margin-top: 10px;">
+        `;
+
+            if (sortedTriggers.length === 0) {
+                html += `<p>Not enough data to analyze triggers.</p>`;
+            } else {
+                html += sortedTriggers.map(([tag, count]) => `
+                <div class="trigger-item">
+                    <span class="trigger-name">${tag}</span>
+                    <span class="trigger-count">${count} times</span>
+                </div>
+            `).join('');
+            }
+
+            html += `</div>`;
+            analysisEl.innerHTML = html;
+        }
+
+        // --- Heatmap (Last 30 Days) ---
+
+        function renderHeatmap() {
+            const container = document.getElementById('heatmap');
+            container.innerHTML = '';
+
+            const today = new Date();
+            const days = [];
+
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(today.getDate() - i);
+                days.push(d.toISOString().split('T')[0]);
+            }
+
+            days.forEach(dateStr => {
+                const count = moodEntries.filter(e => e.date === dateStr).length;
+                const opacity = Math.min(count * 0.2 + 0.1, 1);
+                const color = count > 0 ? `rgba(124, 148, 182, ${opacity})` : '#edf2f7';
+
+                const dayEl = document.createElement('div');
+                dayEl.className = 'heatmap-day';
+                dayEl.style.backgroundColor = color;
+                dayEl.title = `${dateStr}: ${count} entries`;
+                if (count > 0) dayEl.style.color = '#fff';
+
+                const dayNum = dateStr.split('-')[2];
+                dayEl.innerText = dayNum;
+
+                container.appendChild(dayEl);
+            });
+        }
+
+        // --- Daily Reflection ---
+
+        function loadReflection() {
+            const today = getLocalDateString();
+            const reflections = JSON.parse(localStorage.getItem(REFLECTION_KEY)) || {};
+            const todayRef = reflections[today] || {};
+
+            document.getElementById('ref-happy').value = todayRef.happy || '';
+            document.getElementById('ref-stressed').value = todayRef.stressed || '';
+            document.getElementById('ref-learn').value = todayRef.learn || '';
+            document.getElementById('ref-grateful').value = todayRef.grateful || '';
+        }
+
+        document.getElementById('save-reflection').addEventListener('click', function () {
+            const today = getLocalDateString();
+            const reflections = JSON.parse(localStorage.getItem(REFLECTION_KEY)) || {};
+
+            reflections[today] = {
+                happy: document.getElementById('ref-happy').value,
+                stressed: document.getElementById('ref-stressed').value,
+                learn: document.getElementById('ref-learn').value,
+                grateful: document.getElementById('ref-grateful').value
+            };
+
+            localStorage.setItem(REFLECTION_KEY, JSON.stringify(reflections));
+
+            // Visual feedback
+            const btn = this;
+            const originalText = btn.innerText;
+            btn.innerText = 'Saved! ✨';
+            btn.style.background = 'var(--success-color)';
+
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.style.background = 'var(--primary-color)';
+            }, 2000);
+        });
+
+        // Start
+        initApp();
+
+    </script>
+</body>
+
+</html>
